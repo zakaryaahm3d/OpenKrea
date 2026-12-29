@@ -26,7 +26,7 @@ test('filters that change nothing, or cannot be read, leave the picture alone', 
     'blur(0px)',
     'brightness(NaN%)',
     'brightness(-10%)',
-    'grayscale(50%) sepia(1)',
+    'grayscale(50%) unknown(1)',
     'url(#x)',
   ])
     assert.deepEqual(filterSteps(filter), [], filter)
@@ -44,4 +44,12 @@ test('blur spreads colour into transparent pixels without darkening it', () => {
   assert.ok(Math.abs(red - 200) <= 3 && Math.abs(green - 40) <= 3, at(2, 4).join())
   assert.deepEqual(at(2, 4), at(6, 4))
   assert.deepEqual(at(4, 2), at(4, 6))
+})
+
+test('sepia and drop shadows are read as the layered editor writes them', () => {
+  assert.deepEqual(run('sepia(1)', [100, 100, 100, 255]), [135, 120, 94, 255])
+  assert.deepEqual(filterSteps('drop-shadow(10px -4px 5px #000000) brightness(1.2)')[0], {
+    shadow: { x: 10, y: -4, deviation: 5, color: '#000000' },
+  })
+  assert.equal(filterSteps('drop-shadow(1px 1px 0px rgba(0, 0, 0, 0.5))').length, 1)
 })

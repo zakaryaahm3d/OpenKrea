@@ -22,6 +22,15 @@ const colors = {
   saturate: (a) => a !== 1 && luma(a, 0.213, 0.715, 0.072),
   grayscale: (a) => a > 0 && luma(1 - Math.min(a, 1), 0.2126, 0.7152, 0.0722),
   invert: (a) => a > 0 && linear(1 - 2 * Math.min(a, 1), 255 * Math.min(a, 1)),
+  sepia: (a) => {
+    if (!(a > 0)) return false
+    const s = 1 - Math.min(a, 1)
+    return [
+      [0.393 + 0.607 * s, 0.769 - 0.769 * s, 0.189 - 0.189 * s, 0],
+      [0.349 - 0.349 * s, 0.686 + 0.314 * s, 0.168 - 0.168 * s, 0],
+      [0.272 - 0.272 * s, 0.534 - 0.534 * s, 0.131 + 0.869 * s, 0],
+    ]
+  },
   'hue-rotate': (degrees) => {
     if (!(degrees % 360)) return false
     const c = Math.cos((degrees * Math.PI) / 180)
@@ -39,11 +48,22 @@ const colors = {
 export function filterSteps(filter) {
   const steps = []
   const pattern = /\s*([a-z-]+)\(\s*(-?[\d.]+)(%|px|deg)?\s*\)\s*/y
+  const shadow =
+    /\s*drop-shadow\(\s*(-?[\d.]+)px\s+(-?[\d.]+)px\s+([\d.]+)px\s+(#[\da-f]{3,8}|rgba?\([\d\s.,%]+\))\s*\)\s*/iy
   const text = String(filter || 'none').trim()
   if (text === 'none') return steps
-  while (pattern.lastIndex < text.length) {
+  for (let at = 0; at < text.length; ) {
+    shadow.lastIndex = pattern.lastIndex = at
+    const drop = shadow.exec(text)
+    if (drop) {
+      const [, x, y, deviation, color] = drop
+      steps.push({ shadow: { x: Number(x), y: Number(y), deviation: Number(deviation), color } })
+      at = shadow.lastIndex
+      continue
+    }
     const match = pattern.exec(text)
     if (!match) return []
+    at = pattern.lastIndex
     const [, name, number, unit] = match
     const value = Number(number) / (unit === '%' ? 100 : 1)
     if (!Number.isFinite(value) || (name !== 'hue-rotate' && value < 0)) return []
@@ -141,6 +161,45 @@ export function filterPixels({ data, width, height }, steps) {
     else blur(data, width, height, step.blur)
 }
 
+const drawImage = (context, image) => context.drawImage(image, 0, 0)
+
+// Paint onto a clear layer, filter that, then add it to `ctx` with its own
+// opacity and blend mode. `add` draws the layer without filtering it again.
+export function filterLayer(ctx, steps, paint, add = drawImage) {
+  let layer = surface(ctx.canvas.width, ctx.canvas.height)
+  let draft = layer.getContext('2d', { willReadFrequently: true })
+  draft.setTransform(ctx.getTransform())
+  draft.imageSmoothingEnabled = ctx.imageSmoothingEnabled
+  draft.imageSmoothingQuality = ctx.imageSmoothingQuality
+  paint(draft)
+  for (let i = 0; i < steps.length; ) {
+    const { shadow } = steps[i]
+    if (shadow) {
+      const next = surface(layer.width, layer.height)
+      draft = next.getContext('2d', { willReadFrequently: true })
+      draft.shadowColor = shadow.color
+      draft.shadowOffsetX = shadow.x
+      draft.shadowOffsetY = shadow.y
+      // A canvas shadow blurs with half of shadowBlur as its deviation.
+      draft.shadowBlur = 2 * shadow.deviation
+      add(draft, layer)
+      layer = next
+      i++
+      continue
+    }
+    let end = i
+    while (end < steps.length && !steps[end].shadow) end++
+    const pixels = draft.getImageData(0, 0, layer.width, layer.height)
+    filterPixels(pixels, steps.slice(i, end))
+    draft.putImageData(pixels, 0, 0)
+    i = end
+  }
+  ctx.save()
+  ctx.setTransform(1, 0, 0, 1, 0, 0)
+  add(ctx, layer)
+  ctx.restore()
+}
+
 // Run `paint(context)` with a filter. Its opacity and blend mode still apply.
 export function paintFiltered(ctx, filter, paint) {
   if (supported(ctx)) {
@@ -152,19 +211,7 @@ export function paintFiltered(ctx, filter, paint) {
   }
   const steps = filterSteps(filter)
   if (!steps.length) return paint(ctx)
-  const layer = surface(ctx.canvas.width, ctx.canvas.height)
-  const draft = layer.getContext('2d', { willReadFrequently: true })
-  draft.setTransform(ctx.getTransform())
-  draft.imageSmoothingEnabled = ctx.imageSmoothingEnabled
-  draft.imageSmoothingQuality = ctx.imageSmoothingQuality
-  paint(draft)
-  const pixels = draft.getImageData(0, 0, layer.width, layer.height)
-  filterPixels(pixels, steps)
-  draft.putImageData(pixels, 0, 0)
-  ctx.save()
-  ctx.setTransform(1, 0, 0, 1, 0, 0)
-  ctx.drawImage(layer, 0, 0)
-  ctx.restore()
+  filterLayer(ctx, steps, paint)
 }
 
 export const drawFiltered = (ctx, filter, ...image) =>

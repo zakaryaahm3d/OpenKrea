@@ -8,7 +8,7 @@ Each version links to its release notes, downloads and checksums. For work still
 
 ### Fixes
 
-- Black and white, blur, brightness, contrast, saturation, hue and invert now apply to saved pictures and video in Safari, where the canvas has no `filter`.
+- Black and white, blur, brightness, contrast, saturation, hue and invert now apply to saved pictures and video in Safari, where the canvas has no `filter`. Image effects in the layered editor work there too.
 
 ### New pictures
 
