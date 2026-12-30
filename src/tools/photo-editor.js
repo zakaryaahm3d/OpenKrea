@@ -227,9 +227,10 @@ export async function photoEditor(context) {
       (frame.expanded
         ? 'Redraw the added border. The inner crop stays protected.'
         : 'Use the current picture as a reference. The entire photo can change.')
-    $('redrawPhoto').textContent = setup
-      ? 'Set up local redraw'
-      : frame.expanded ? 'Generate border' : 'Redraw picture'
+    const label = setup ? 'Set up local redraw' : frame.expanded ? 'Generate border' : 'Redraw picture'
+    // WebKit drops a click when the pressed button's text is replaced, even with
+    // the same words, which is what leaving the instruction field does.
+    if ($('redrawPhoto').textContent !== label) $('redrawPhoto').textContent = label
   }
   window.addEventListener('enginechange', redrawLabel, { signal })
   function preview() {
