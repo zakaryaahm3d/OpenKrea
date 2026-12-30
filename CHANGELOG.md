@@ -8,7 +8,7 @@ Each version links to its release notes, downloads and checksums. For work still
 
 ### Fixes
 
-- In Safari, the photo editor's redraw button works on the first press after typing an instruction.
+- In Safari, the photo editor's redraw button and the enhancer's AI buttons work on the first press after typing.
 
 ### New pictures
 

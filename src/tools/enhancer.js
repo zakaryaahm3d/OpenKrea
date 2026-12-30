@@ -64,6 +64,11 @@ export async function enhancer(ctx, src) {
   }))
   screen.querySelector('.properties h2').after(imagine.row)
   const detail = $('enhanceDetail'), detailInfo = $('detailInfo')
+  // WebKit drops a click when the pressed button's text is replaced, even with
+  // the same words, which is what leaving the detail prompt does.
+  const caption = (button, text) => {
+    if (button.textContent !== text) button.textContent = text
+  }
   const stop = $('stopEnhance')
   const change = (next) => { if (!signal.aborted) openAsset('enhancer', next) }
   $('change').onclick = () => assets(change)
@@ -113,8 +118,8 @@ export async function enhancer(ctx, src) {
         ? count + ' overlapping tile' + (count === 1 ? '' : 's') + ' · One local pass per tile.'
         : 'One local pass · The generated layer is resized to the output size.'
         : 'Connect the local app and choose an image model first.'
-    detail.textContent = !ready() ? paid ? 'Set up fal key' : 'Set up local model'
-      : paid ? pending ? 'Check paid job' : 'Review paid enhancement' : 'Generate details'
+    caption(detail, !ready() ? paid ? 'Set up fal key' : 'Set up local model'
+      : paid ? pending ? 'Check paid job' : 'Review paid enhancement' : 'Generate details')
     detail.disabled = paid && !pending && ready() && !allowed
     $('claritySettings').hidden = !paid
     $('clearDetail').hidden = !layers.generated
@@ -124,7 +129,7 @@ export async function enhancer(ctx, src) {
     else $('scenePreview').removeAttribute('src')
     const canDouble = Math.max(image.width, image.height) <= 2048
     $('superResolution').disabled = !canDouble || !!pending
-    $('superResolution').textContent = layers.ai ? 'Use conventional resize' : 'AI upscale 2×'
+    caption($('superResolution'), layers.ai ? 'Use conventional resize' : 'AI upscale 2×')
     $('aiInfo').textContent = layers.ai ? 'UpscalerJS · RDN 2×'
       : canDouble ? 'Free · Runs here in your browser.' : 'Use a source up to 2,048 px per side for AI 2×.'
     scale.disabled = !!layers.ai || !!pending
