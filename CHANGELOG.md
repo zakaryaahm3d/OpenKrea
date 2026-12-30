@@ -8,7 +8,7 @@ Each version links to its release notes, downloads and checksums. For work still
 
 ### Fixes
 
-- In Motion Studio, a layer or key in the timeline responds to the first press after typing a value such as a pivot.
+- In Motion Studio, the timeline, track tabs, Play and zoom buttons respond to the first press after typing a value such as a pivot.
 
 ### New pictures
 

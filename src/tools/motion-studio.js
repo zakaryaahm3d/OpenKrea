@@ -206,11 +206,16 @@ export async function motionStudio({
     poses = scene.frame(time)
   }
   const clock = (t) => scene.secondsAt(t).toFixed(2) + 's'
+  // WebKit drops a click when the pressed button's text is replaced, even with
+  // the same words.
+  function caption(button, text) {
+    if (button.textContent !== text) button.textContent = text
+  }
   function stop() {
     audio.pause()
     cancelAnimationFrame(raf)
     raf = 0
-    btn('play').textContent = 'Play'
+    caption(btn('play'), 'Play')
   }
   function invalidate() {
     version++
@@ -291,7 +296,7 @@ export async function motionStudio({
       canvas.height = h
     }
     canvas.style.transform = 'scale(' + zoom / 100 + ')'
-    field('Fit canvas').textContent = zoom + '%'
+    caption(field('Fit canvas'), zoom + '%')
     field('Zoom in').disabled = zoom >= 200
     field('Zoom out').disabled = zoom <= 50
   }

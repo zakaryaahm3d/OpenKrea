@@ -38,20 +38,28 @@ export function motionSoundtrack({ host, project, remember, refresh, ...editor }
     const list = tracks()
     const current = Math.max(0, list.length - 1)
     selected = Math.min(selected, list.length, maxTracks - 1)
-    tabs.replaceChildren()
-    for (let i = 0; i < Math.max(1, list.length); i++) {
-      const tab = document.createElement('button')
-      tab.textContent = 'Track ' + (i + 1)
+    // Tabs are reused. Leaving a field runs this while one may be under the
+    // pointer, and a replaced button loses the click.
+    const count = Math.max(1, list.length)
+    const adding = list.length > 0 && list.length < maxTracks
+    while (tabs.children.length > count + adding) tabs.lastChild.remove()
+    while (tabs.children.length < count + adding) tabs.append(document.createElement('button'))
+    const caption = (button, text) => {
+      if (button.textContent !== text) button.textContent = text
+    }
+    for (let i = 0; i < count; i++) {
+      const tab = tabs.children[i]
+      caption(tab, 'Track ' + (i + 1))
       tab.title = list[i]?.name || 'Choose audio or record a take'
       tab.setAttribute('aria-pressed', selected === i)
       tab.onclick = () => select(i)
-      tabs.append(tab)
     }
-    if (list.length && list.length < maxTracks) {
-      const add = document.createElement('button')
-      add.textContent = selected > current ? 'Cancel new track' : '+ Track'
+    if (adding) {
+      const add = tabs.children[count]
+      add.removeAttribute('title')
+      add.removeAttribute('aria-pressed')
+      caption(add, selected > current ? 'Cancel new track' : '+ Track')
       add.onclick = () => select(selected > current ? current : list.length)
-      tabs.append(add)
     }
     download.hidden = !list.length
     lane.sync(list[selected], project().seconds)
