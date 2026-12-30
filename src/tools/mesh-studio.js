@@ -164,9 +164,16 @@ export async function openMeshStudio({
   }
 
   function prompt() {
-    $('meshSubmit').textContent = $('toMesh').value.trim()
+    const label = $('toMesh').value.trim()
       ? 'Open in Image'
       : !doc.glb && doc.paid && doc.picked ? 'Review TRELLIS · Paid' : 'Choose a photo'
+    caption('meshSubmit', label)
+  }
+
+  // WebKit drops a click when the pressed button's text is replaced, even with
+  // the same words, which is what leaving a field does to these buttons.
+  function caption(id, text) {
+    if ($(id).textContent !== text) $(id).textContent = text
   }
 
   function appearance(parts = doc.parts) {
@@ -240,8 +247,8 @@ export async function openMeshStudio({
     demo.classList.toggle('rotating', rotating)
     $('meshHandle').hidden = imported || !viewer
     $('meshRotate').setAttribute('aria-pressed', rotating)
-    $('meshHandle').textContent = rotating ? 'Compare' : $('meshMode').textContent + ' ↻'
-    $('meshRotate').textContent = rotating ? 'Compare original' : 'Rotate view'
+    caption('meshHandle', rotating ? 'Compare' : $('meshMode').textContent + ' ↻')
+    caption('meshRotate', rotating ? 'Compare original' : 'Rotate view')
     if (viewer) {
       const pose = cameraPose(doc)
       viewer.cameraControls = rotating
