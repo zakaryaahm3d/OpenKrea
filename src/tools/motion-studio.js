@@ -329,16 +329,23 @@ export async function motionStudio({
     for (const key of screen.querySelectorAll('[data-keytime]'))
       key.setAttribute('aria-pressed', +key.dataset.keytime === time)
   }
+  // Rows and keys are reused. Leaving a field redraws the timeline while one of
+  // its buttons may be under the pointer, and a replaced button loses the click.
   function timeline() {
     const tracks = $('.motionTracks')
-    tracks.replaceChildren()
-    for (let i = data.layers.length - 1; i >= 0; i--) {
+    while (tracks.children.length > data.layers.length) tracks.lastChild.remove()
+    for (let i = data.layers.length - 1, n = 0; i >= 0; i--, n++) {
       const l = data.layers[i]
-      const row = document.createElement('div')
-      row.className = 'motionTrack'
-      row.innerHTML = '<button></button><div></div>'
+      let row = tracks.children[n]
+      if (!row) {
+        row = document.createElement('div')
+        row.className = 'motionTrack'
+        row.innerHTML = '<button></button><div></div>'
+        tracks.append(row)
+      }
       const select = row.firstChild
-      select.textContent = i + 1 + ' · ' + (l.text || l.type)
+      const name = i + 1 + ' · ' + (l.text || l.type)
+      if (select.textContent !== name) select.textContent = name
       select.setAttribute('aria-pressed', i === index)
       select.onclick = () => {
         stop()
@@ -358,15 +365,20 @@ export async function motionStudio({
         timeline()
         controls()
       }
-      for (const t of scene.markers(i)) {
-        const point = document.createElement('button')
+      const points = new Map([...lane.children].map((point) => [+point.dataset.keytime, point]))
+      const kept = scene.markers(i).map((t) => {
+        const point = points.get(t) || document.createElement('button')
+        points.delete(t)
         point.dataset.keytime = t
         point.style.left = t / 10 + '%'
         point.title = 'Layer ' + (i + 1) + ' at ' + clock(t)
         point.setAttribute('aria-label', point.title)
-        lane.append(point)
-      }
-      tracks.append(row)
+        return point
+      })
+      for (const point of points.values()) point.remove()
+      kept.forEach((point, k) => {
+        if (lane.children[k] !== point) lane.insertBefore(point, lane.children[k] || null)
+      })
     }
   }
   function refresh() {
